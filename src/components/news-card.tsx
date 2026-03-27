@@ -1,0 +1,141 @@
+"use client";
+
+import { useState, type FocusEvent } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight, CalendarDays, Newspaper, Sparkles } from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import type { NewsEventItem } from "@/lib/data";
+import { cn } from "@/lib/utils";
+
+type NewsCardProps = {
+  item: NewsEventItem;
+  featured?: boolean;
+};
+
+export function NewsCard({ item, featured = false }: NewsCardProps) {
+  const [isHovered, setIsHovered] = useState(false);
+  const [isPinned, setIsPinned] = useState(false);
+  const [isFocusWithin, setIsFocusWithin] = useState(false);
+
+  const isHighlightsOpen = isHovered || isPinned || isFocusWithin;
+
+  function handleBlur(event: FocusEvent<HTMLDivElement>) {
+    const nextFocusTarget = event.relatedTarget as Node | null;
+
+    if (!event.currentTarget.contains(nextFocusTarget)) {
+      setIsFocusWithin(false);
+    }
+  }
+
+  return (
+    <div
+      className={cn("relative", featured && "md:col-span-2")}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => {
+        setIsHovered(false);
+        setIsPinned(false);
+      }}
+      onFocusCapture={() => setIsFocusWithin(true)}
+      onBlurCapture={handleBlur}
+    >
+      <Card
+        className={cn(
+          "relative flex h-full flex-col overflow-hidden border-slate-200/80 bg-white/95 shadow-[0_14px_38px_rgba(15,23,42,0.08)] transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-[0_20px_55px_rgba(37,99,235,0.14)]",
+          featured && "bg-[linear-gradient(180deg,_rgba(239,246,255,0.95),_rgba(255,255,255,0.98)_45%)]"
+        )}
+      >
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/60 to-transparent" />
+
+        <CardHeader className="gap-4 pb-3.5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-3">
+              <span className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-blue-700">
+                <Newspaper className="h-3.5 w-3.5" />
+                {item.category}
+              </span>
+              <div className="inline-flex items-center gap-2 text-xs text-slate-500">
+                <CalendarDays className="h-4 w-4" />
+                {item.date}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsPinned((currentValue) => !currentValue)}
+              aria-expanded={isHighlightsOpen}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-slate-700 transition hover:border-blue-200 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Key Highlights
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            <CardTitle className={cn("text-xl leading-tight md:text-[1.45rem]", featured && "md:text-[1.7rem]")}>
+              {item.title}
+            </CardTitle>
+            <CardDescription className="line-clamp-3 text-sm leading-6 text-slate-600">
+              {item.summary}
+            </CardDescription>
+          </div>
+        </CardHeader>
+
+        <CardContent className="pb-4 pt-0">
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-400">
+            Official BOCRA document
+          </p>
+        </CardContent>
+
+        <CardFooter className="mt-auto items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <p className="text-xs leading-6 text-slate-500">
+            Hover or tap highlights to preview the main objectives.
+          </p>
+          <Link
+            href={item.href}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-slate-950 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            See more
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
+        </CardFooter>
+      </Card>
+
+      <AnimatePresence>
+        {isHighlightsOpen ? (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="mt-4 md:pointer-events-none md:absolute md:right-4 md:top-4 md:z-20 md:mt-0 md:w-[17rem]"
+          >
+            <div className="rounded-[1.25rem] border border-blue-100 bg-white/95 p-4 shadow-[0_20px_55px_rgba(15,23,42,0.16)] backdrop-blur md:pointer-events-auto">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">
+                <Sparkles className="h-4 w-4" />
+                Key Highlights
+              </div>
+              <ul className="mt-4 space-y-3 text-sm leading-6 text-slate-600">
+                {item.highlights.map((highlight) => (
+                  <li key={highlight} className="flex items-start gap-3">
+                    <span className="mt-2 h-2 w-2 rounded-full bg-blue-600" />
+                    <span>{highlight}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
